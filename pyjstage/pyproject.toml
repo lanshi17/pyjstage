@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyjstage2"
-version = "0.1.4"
+version = "0.1.5"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
@@ -36,8 +36,12 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/lanshi17/pyjstage"
+Homepage = "https://pypi.org/project/pyjstage2/"
+Repository = "https://github.com/lanshi17/pyjstage"
 Source = "https://github.com/lanshi17/pyjstage"
+Issues = "https://github.com/lanshi17/pyjstage/issues"
+Changelog = "https://github.com/lanshi17/pyjstage/blob/master/README.md#changelog"
+Documentation = "https://github.com/lanshi17/pyjstage#readme"
 Original = "https://github.com/matsurih/pyjstage"
 
 [tool.setuptools.packages.find]

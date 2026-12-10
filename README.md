@@ -2,6 +2,7 @@
 
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+[![PyPI version](https://img.shields.io/pypi/v/pyjstage2.svg)](https://pypi.org/project/pyjstage2/)
 
 ## Overview
 
@@ -9,6 +10,8 @@
 
 - J-STAGE is an electronic journal platform for science and technology information in Japan, developed and managed by the Japan Science and Technology Agency (JST).
 - This fork adds **Python 3.12 support** and updates dependencies to modern versions.
+
+**Package:** [pyjstage2 on PyPI](https://pypi.org/project/pyjstage2/) · **Source:** [lanshi17/pyjstage](https://github.com/lanshi17/pyjstage)
 
 ## Acknowledgments
 
@@ -48,13 +51,19 @@ This fork fixes all these issues:
 
 ## Setup
 
-### Using uv (Recommended)
+### From PyPI
+
+```shell
+$ pip install pyjstage2
+```
+
+### Using uv (development, recommended)
 
 ```shell
 $ uv sync
 ```
 
-### Using pip
+### Using pip (editable)
 
 ```shell
 $ pip install -e ./pyjstage
@@ -180,6 +189,10 @@ Tests real API requests through proxy (default: port 7890).
 To access full-text content, use the `link` or `doi` fields to visit the publisher's website.
 
 ## Changelog
+### v0.1.5 (2026-12-10)
+
+- **Docs**: README and the PyPI project page now link to each other; `pip install pyjstage2` is the documented install path
+
 ### v0.1.4 (2026-12-10)
 
 - **Breaking**: `SearchEntry.author` values are now `list[str]` (one name per co-author); they previously kept only the first `<name>` and silently dropped co-authors documented in the J-STAGE API manual
