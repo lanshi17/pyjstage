@@ -74,7 +74,7 @@ case-insensitive and `urllib.parse.quote` defaults to UTF-8).
 | `check_mutation.py` | stats say 1 survivor, results list none | exit 1 |
 | `check_mutation.py` | allowlist entry that no longer survives | exit 1 |
 | `check_mutation.py` | empty survivor list with stats agreeing | exit 0 (pass path) |
-| `check_secrets.sh` | temp file containing `AKIAABCDEFGHIJKLMNOP` | exit 1 |
+| `check_secrets.sh` | temp file containing an AWS-key-shaped string (`AKIA` + 16 uppercase letters) | exit 1 |
 | `tools/licenses.py` | synthetic `fake-1.0.dist-info` with `License: GPL-3.0` | exit 1 |
 | `tools/source_state.sh` | dirty worktree | exit 1 |
 | property suite | `_encode_value` mutated to `return str(raw_value)` | 1 failed, 5 passed |
