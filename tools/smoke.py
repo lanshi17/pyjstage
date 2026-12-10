@@ -6,20 +6,18 @@ parser. It is deliberately not part of the unit suite: the unit tests mock
 `requests.get` and must never touch the network.
 """
 import os
-import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-ROOT = Path(__file__).resolve().parents[1]
-RESOURCES = ROOT / 'pyjstage' / 'test' / 'resources'
-sys.path.insert(0, str(ROOT / 'pyjstage'))
+from pyjstage.pyjstage import Pyjstage
 
 os.environ['NO_PROXY'] = '127.0.0.1,localhost'
 os.environ['no_proxy'] = '127.0.0.1,localhost'
 
-from pyjstage.pyjstage import Pyjstage  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
+RESOURCES = ROOT / 'pyjstage' / 'test' / 'resources'
 
 FIXTURES = {2: 'list.xml', 3: 'search.xml'}
 requests_seen = []
