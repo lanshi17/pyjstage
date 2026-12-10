@@ -42,3 +42,29 @@ Original = "https://github.com/matsurih/pyjstage"
 
 [tool.setuptools.packages.find]
 include = ["pyjstage*"]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+
+[tool.coverage.run]
+branch = true
+source = ["pyjstage"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+exclude_lines = ["if __name__ == .__main__.:"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+module = ["lxml", "lxml.*"]
+ignore_missing_imports = true
+
+[tool.mutmut]
+source_paths = ["pyjstage"]
+pytest_add_cli_args = ["-q", "-p", "no:randomly"]
+pytest_add_cli_args_test_selection = ["test"]

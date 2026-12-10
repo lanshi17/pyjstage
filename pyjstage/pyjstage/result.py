@@ -70,7 +70,7 @@ class Result:
         self.title: Optional[str] = None
         self.link: Optional[str] = None
         self.id: Optional[str] = None
-        self.servicecd: Optional[str] = None
+        self.servicecd: Optional[int] = None
         self.updated: Optional[datetime] = None
         self.total_results: Optional[int] = None
         self.start_index: Optional[int] = None

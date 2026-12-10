@@ -3,7 +3,7 @@ from .parser import Parser
 from .order import ListOrder, SearchOrder
 from .query import ListQuery, SearchQuery
 from urllib.parse import quote
-from typing import List, Union
+from typing import List, Optional, Union
 import requests
 
 
@@ -36,12 +36,12 @@ class Pyjstage:
     # Revisit at 1.0: turn these shims into deprecated aliases or remove them.
     def list(
             self,
-            pubyearfrom: int = None,
-            pubyearto: int = None,
-            material: Union[str, List[str]] = None,
-            issn: str = None,
-            cdjournal: str = None,
-            volorder: ListOrder = None
+            pubyearfrom: Optional[int] = None,
+            pubyearto: Optional[int] = None,
+            material: Optional[Union[str, List[str]]] = None,
+            issn: Optional[str] = None,
+            cdjournal: Optional[str] = None,
+            volorder: Optional[ListOrder] = None
     ) -> Result:
         """Access LIST API
 
@@ -78,22 +78,22 @@ class Pyjstage:
 
     def search(
             self,
-            pubyearfrom: int = None,
-            pubyearto: int = None,
-            material: Union[str, List[str]] = None,
-            article: Union[str, List[str]] = None,
-            author: Union[str, List[str]] = None,
-            affile: Union[str, List[str]] = None,
-            keyword: Union[str, List[str]] = None,
-            abst: Union[str, List[str]] = None,
-            text: Union[str, List[str]] = None,
-            issn: str = None,
-            cdjournal: str = None,
-            sortfig: SearchOrder = None,
-            vol: int = None,
-            no: int = None,
-            start: int = None,
-            count: int = None
+            pubyearfrom: Optional[int] = None,
+            pubyearto: Optional[int] = None,
+            material: Optional[Union[str, List[str]]] = None,
+            article: Optional[Union[str, List[str]]] = None,
+            author: Optional[Union[str, List[str]]] = None,
+            affile: Optional[Union[str, List[str]]] = None,
+            keyword: Optional[Union[str, List[str]]] = None,
+            abst: Optional[Union[str, List[str]]] = None,
+            text: Optional[Union[str, List[str]]] = None,
+            issn: Optional[str] = None,
+            cdjournal: Optional[str] = None,
+            sortfig: Optional[SearchOrder] = None,
+            vol: Optional[int] = None,
+            no: Optional[int] = None,
+            start: Optional[int] = None,
+            count: Optional[int] = None
     ) -> Result:
         """Access SEARCH API
 

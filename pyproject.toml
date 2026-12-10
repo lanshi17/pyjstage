@@ -8,3 +8,15 @@ dependencies = ["pyjstage2"]
 
 [tool.uv.sources]
 pyjstage2 = { path = "pyjstage", editable = true }
+
+[dependency-groups]
+dev = [
+    "coverage",
+    "flake8",
+    "hypothesis",
+    "mutmut",
+    "mypy",
+    "pytest",
+    "pytest-randomly",
+    "types-requests",
+]
