@@ -180,7 +180,7 @@ Tests real API requests through proxy (default: port 7890).
 To access full-text content, use the `link` or `doi` fields to visit the publisher's website.
 
 ## Changelog
-### Unreleased
+### v0.1.4 (2026-12-10)
 
 - **Breaking**: `SearchEntry.author` values are now `list[str]` (one name per co-author); they previously kept only the first `<name>` and silently dropped co-authors documented in the J-STAGE API manual
 - **Added**: typed `ListQuery`/`SearchQuery` dataclasses with `Pyjstage.list_with()`/`search_with()`; the legacy keyword-argument `list()`/`search()` remain as compatibility shims
@@ -188,6 +188,8 @@ To access full-text content, use the `link` or `doi` fields to visit the publish
 - **Added**: `UnknownStatusError` and `UnknownServiceCodeError` replace bare `Exception` on undocumented API codes
 - **Removed**: never-raised `JstageWarning`/`TooManyResultsError` and the empty `crawler` package
 - **Tests**: HTTP calls are mocked against local XML fixtures; the live API test runs only with `JSTAGE_LIVE=1`
+- **Added**: `tools/gauntlet.sh` verification gauntlet — contract/property tests, 100% line/branch coverage, mutation testing with an equivalence allowlist, a loopback smoke test, dependency audit, secret scan, and randomized-order runs
+- **Changed**: full `Optional[...]` type annotations and an explicit `__all__` export; no runtime behavior change
 
 
 ### v0.1.2 (2026-06-16)
