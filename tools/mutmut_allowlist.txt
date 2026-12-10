@@ -1,0 +1,10 @@
+# Mutation survivors accepted as semantically equivalent to the original.
+# One mutant key per line, followed by '#' and a reason. The gauntlet fails if
+# a survivor is missing here, or if an entry here no longer survives.
+pyjstage.pyjstage.xǁPyjstageǁ_request__mutmut_10  # 'utf-8' -> 'UTF-8': Python codec lookup is case-insensitive; same bytes
+pyjstage.pyjstage.xǁPyjstageǁbuild_query__mutmut_3  # encoding=None: urllib.parse.quote defaults to utf-8
+pyjstage.pyjstage.xǁPyjstageǁbuild_query__mutmut_5  # omitted encoding: same default as the original utf-8
+pyjstage.pyjstage.xǁPyjstageǁbuild_query__mutmut_7  # 'UTF8' alias: Python codec lookup treats it as utf-8
+pyjstage.pyjstage.xǁPyjstageǁbuild_query__mutmut_9  # value encoding=None: quote defaults to utf-8
+pyjstage.pyjstage.xǁPyjstageǁbuild_query__mutmut_11  # value encoding omitted: same utf-8 default
+pyjstage.pyjstage.xǁPyjstageǁbuild_query__mutmut_14  # value 'UTF8' alias: same codec as utf-8

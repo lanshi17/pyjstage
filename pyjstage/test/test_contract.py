@@ -416,6 +416,73 @@ class TestParserOptionalFields(TestCase):
         self.assertEqual(entry.starting_page, '')
         self.assertEqual(entry.doi, '')
 
+    def test_message_is_copied_to_result(self):
+        xml_text = b'''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:prism="http://prismstandard.org/namespaces/basic/2.0/"
+      xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xml:lang="en">
+  <result><status>0</status><message>note</message></result>
+  <title>t</title><link href="h"/><id>i</id>
+  <updated>2020-01-01T00:00+09:00</updated>
+  <servicecd>3</servicecd>
+  <opensearch:totalResults>0</opensearch:totalResults>
+  <opensearch:startIndex>1</opensearch:startIndex>
+  <opensearch:itemsPerPage>0</opensearch:itemsPerPage>
+</feed>'''
+        ret = Parser().parse(xml_text)
+        self.assertEqual(ret.message, 'note')
+
+    def test_error_message_reaches_exception(self):
+        xml_text = b'''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:prism="http://prismstandard.org/namespaces/basic/2.0/"
+      xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xml:lang="en">
+  <result><status>ERR_001</status><message>no hits</message></result>
+  <title>t</title><link href="h"/><id>i</id>
+  <updated>2020-01-01T00:00+09:00</updated>
+  <servicecd>3</servicecd>
+  <opensearch:totalResults>0</opensearch:totalResults>
+  <opensearch:startIndex>1</opensearch:startIndex>
+  <opensearch:itemsPerPage>0</opensearch:itemsPerPage>
+</feed>'''
+        with self.assertRaises(errors.NoResultsError) as context:
+            Parser().parse(xml_text)
+        self.assertEqual(str(context.exception), 'no hits')
+
+    def test_entry_link_without_href_is_empty(self):
+        xml_text = b'''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:prism="http://prismstandard.org/namespaces/basic/2.0/"
+      xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xml:lang="en">
+  <result><status>0</status><message/></result>
+  <title>t</title><link href="h"/><id>i</id>
+  <updated>2020-01-01T00:00+09:00</updated>
+  <servicecd>3</servicecd>
+  <opensearch:totalResults>1</opensearch:totalResults>
+  <opensearch:startIndex>1</opensearch:startIndex>
+  <opensearch:itemsPerPage>1</opensearch:itemsPerPage>
+  <entry><title>x</title><link/></entry>
+</feed>'''
+        entry = Parser().parse(xml_text).entries[0]
+        self.assertEqual(entry.link, '')
+
+    def test_entry_link_strips_character_reference_newline(self):
+        xml_text = b'''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:prism="http://prismstandard.org/namespaces/basic/2.0/"
+      xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xml:lang="en">
+  <result><status>0</status><message/></result>
+  <title>t</title><link href="h"/><id>i</id>
+  <updated>2020-01-01T00:00+09:00</updated>
+  <servicecd>3</servicecd>
+  <opensearch:totalResults>1</opensearch:totalResults>
+  <opensearch:startIndex>1</opensearch:startIndex>
+  <opensearch:itemsPerPage>1</opensearch:itemsPerPage>
+  <entry><title>x</title><link href="http://x/a&#10;   b"/></entry>
+</feed>'''
+        entry = Parser().parse(xml_text).entries[0]
+        self.assertEqual(entry.link, 'http://x/a   b')
+
     def test_present_optional_list_fields(self):
         xml_text = b'''<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom"

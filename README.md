@@ -134,6 +134,20 @@ jstage.search(
 
 ## Testing
 
+### Verification Gauntlet
+
+`tools/gauntlet.sh` runs the full verification stack from the repository root:
+the unit and contract tests, mypy, flake8, 100% line/branch coverage of the
+library, mutation testing against a checked-in equivalence allowlist, property
+tests, a loopback HTTP smoke test, a dependency vulnerability audit, a license
+inventory, a secret scan, and two randomized-order suite runs. It needs one
+`uv sync` and a clean git worktree; the approved contract is in `SPEC.md`.
+
+```shell
+$ uv sync
+$ bash tools/gauntlet.sh
+```
+
 ### Local Data Test (No Network Required)
 
 ```shell
