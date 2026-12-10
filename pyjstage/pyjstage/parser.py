@@ -1,8 +1,11 @@
 from lxml import etree
 from .result import Result, ListResult, SearchResult
+from .errors import UnknownServiceCodeError
 from .status import Status
 from datetime import datetime
 import re
+
+_XML_LANG_ATTR = '{http://www.w3.org/XML/1998/namespace}lang'
 
 
 class Parser:
@@ -15,8 +18,8 @@ class Parser:
         """Parse XML returned from J-STAGE API
 
         Parse XML document (as bytes object) into Result object.
-        This function may raise Error or Warning.
-        If that error starts with Jstage, that error was occurred by J-STAGE.
+        This function raises a JstageError subclass when the API reports a
+        failure status or an unknown service code.
 
         Args:
             xml_text: raw xml text's bytes encoded by UTF-8
@@ -24,14 +27,13 @@ class Parser:
             Result object which contains meta data and contents.
         Raises:
             JstageError: error depending on j-stage api
-            JstageWarning: warning depending on j-stage api
         """
         result = Result()
 
         root = etree.fromstring(xml_text)
         result.xmlns = root.nsmap
         result.xmlns['xml'] = 'http://www.w3.org/XML/1998/namespace'
-        result.xml_lang = root.find('[@xml:lang]', result.xmlns).attrib.values()[0]
+        result.xml_lang = root.get(_XML_LANG_ATTR)
         result.xml_version = etree.ElementTree(root).docinfo.xml_version
         result.encoding = etree.ElementTree(root).docinfo.encoding
         result.servicecd = int(root.find('./servicecd', result.xmlns).text)
@@ -47,10 +49,7 @@ class Parser:
         result.message = root.find('./result/message', result.xmlns).text
         Status.divide(result.status, result.message)
         if result.servicecd == 2:
-            rresult = ListResult(result)
-        elif result.servicecd == 3:
-            rresult = SearchResult(result)
-        else:
-            raise Exception('Undefined service code')
-
-        return rresult
+            return ListResult(result)
+        if result.servicecd == 3:
+            return SearchResult(result)
+        raise UnknownServiceCodeError(f'Undefined service code: {result.servicecd}')

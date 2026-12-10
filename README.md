@@ -83,7 +83,7 @@ ret_list = jstage.list(issn='2186-6619')
 ```python
 for entry in ret_search.entries:
     print(f"Title: {entry.title}")
-    print(f"Author: {entry.author.get('ja', '')}")
+    print(f"Author: {', '.join(entry.author.get('ja', []))}")
     print(f"Journal: {entry.material_title.get('ja', '')}")
     print(f"Year: {entry.pubyear}")
     print(f"DOI: {entry.doi}")
@@ -166,6 +166,15 @@ Tests real API requests through proxy (default: port 7890).
 To access full-text content, use the `link` or `doi` fields to visit the publisher's website.
 
 ## Changelog
+### Unreleased
+
+- **Breaking**: `SearchEntry.author` values are now `list[str]` (one name per co-author); they previously kept only the first `<name>` and silently dropped co-authors documented in the J-STAGE API manual
+- **Added**: typed `ListQuery`/`SearchQuery` dataclasses with `Pyjstage.list_with()`/`search_with()`; the legacy keyword-argument `list()`/`search()` remain as compatibility shims
+- **Added**: configurable request `timeout` (default 30s); non-2xx HTTP responses now raise `requests.HTTPError` via `raise_for_status()` instead of surfacing as XML parse errors
+- **Added**: `UnknownStatusError` and `UnknownServiceCodeError` replace bare `Exception` on undocumented API codes
+- **Removed**: never-raised `JstageWarning`/`TooManyResultsError` and the empty `crawler` package
+- **Tests**: HTTP calls are mocked against local XML fixtures; the live API test runs only with `JSTAGE_LIVE=1`
+
 
 ### v0.1.2 (2026-06-16)
 

@@ -1,5 +1,5 @@
 from . import errors
-from typing import Optional
+from typing import Optional, Tuple, Type
 from enum import Enum
 
 
@@ -8,7 +8,7 @@ class Status(Enum):
 
     Status.OK: No Error
     Status.NO_RESULTS: No results found
-    Status.TOO_MANY_RESULTS: Too many results found
+    Status.TOO_MANY_RESULTS: Too many results found (warning; data is still returned)
     Status.TOO_MANY_REQUESTS: Too many requests were occurred
     Status.INVALID_QUERY: Query is invalid
     Status.EMPTY_REQUIRED_FIELD: Any of required fields were not filled
@@ -39,45 +39,45 @@ class Status(Enum):
     SEARCH_UNSORTABLE = 'ERR_014'
 
     @staticmethod
-    def divide(status: str, message: Optional[str]):
-        """Divide status and raise Error or Warning if necessary.
+    def divide(status: str, message: Optional[str]) -> None:
+        """Raise the JstageError matching a J-STAGE status code.
+
+        OK and WARN_002 return normally: the API response still carries data.
 
         Args:
             status: status code J-STAGE API returned
             message: message J-STAGE API returned
         Raises:
-            JstageError: error depending on j-stage api
-            JstageWarning: warning depending on j-stage api
+            JstageError: typed subclass for a documented failure code,
+                UnknownStatusError for an undocumented one
         """
-        if status == Status.OK.value:
-            pass
-        elif status == Status.NO_RESULTS.value:
-            raise errors.NoResultsError(message)
-        elif status == Status.TOO_MANY_RESULTS.value:
-            pass  # warning, not an error — API still returns valid data
-        elif status == Status.TOO_MANY_REQUESTS.value:
-            raise errors.TooManyRequestsError(message)
-        elif status == Status.INVALID_QUERY.value:
-            raise errors.InvalidQueryError(f'{message} invalid.')
-        elif status == Status.EMPTY_REQUIRED_FIELD.value:
-            raise errors.EmptyRequiredFieldError(f'{message} required.')
-        elif status == Status.INVALID_YEAR_VALUE.value:
-            raise errors.InvalidYearValueError(f'{message} invalid.')
-        elif status == Status.INVALID_COUNTS.value:
-            raise errors.InvalidCountsError(f'{message} invalid')
-        elif status == Status.INVALID_ISSN.value:
-            raise errors.InvalidIssnError(f'{message} invalid')
-        elif status == Status.SYSTEM_FATAL.value:
-            raise errors.SystemFatalError(message)
-        elif status == Status.INVALID_URL.value:
-            raise errors.InvalidUrlError(message)
-        elif status == Status.LIST_NO_QUERY.value:
-            raise errors.ListNoQueryError(f'{message} required')
-        elif status == Status.SEARCH_NO_QUERY.value:
-            raise errors.SearchNoQueryError(f'{message}: any parameter is required')
-        elif status == Status.LIST_UNSPECIFIED.value:
-            raise errors.ListUnspecifiedError(message)
-        elif status == Status.SEARCH_UNSORTABLE.value:
-            raise errors.SearchUnsortableError(message)
-        else:
-            raise Exception(message)
+        if status in _PASS_THROUGH_STATUSES:
+            return
+        failure = _FAILURE_BY_STATUS.get(status)
+        if failure is None:
+            raise errors.UnknownStatusError(message)
+        exception_class, message_template = failure
+        raise exception_class(message_template.format(message=message))
+
+
+# (exception class, message template); {message} mirrors the old f-strings.
+_FAILURE_BY_STATUS: dict[str, Tuple[Type[errors.JstageError], str]] = {
+    Status.NO_RESULTS.value: (errors.NoResultsError, '{message}'),
+    Status.TOO_MANY_REQUESTS.value: (errors.TooManyRequestsError, '{message}'),
+    Status.INVALID_QUERY.value: (errors.InvalidQueryError, '{message} invalid.'),
+    Status.EMPTY_REQUIRED_FIELD.value: (errors.EmptyRequiredFieldError, '{message} required.'),
+    Status.INVALID_YEAR_VALUE.value: (errors.InvalidYearValueError, '{message} invalid.'),
+    Status.INVALID_COUNTS.value: (errors.InvalidCountsError, '{message} invalid'),
+    Status.INVALID_ISSN.value: (errors.InvalidIssnError, '{message} invalid'),
+    Status.SYSTEM_FATAL.value: (errors.SystemFatalError, '{message}'),
+    Status.INVALID_URL.value: (errors.InvalidUrlError, '{message}'),
+    Status.LIST_NO_QUERY.value: (errors.ListNoQueryError, '{message} required'),
+    Status.SEARCH_NO_QUERY.value: (errors.SearchNoQueryError, '{message}: any parameter is required'),
+    Status.LIST_UNSPECIFIED.value: (errors.ListUnspecifiedError, '{message}'),
+    Status.SEARCH_UNSORTABLE.value: (errors.SearchUnsortableError, '{message}'),
+}
+
+_PASS_THROUGH_STATUSES = frozenset({
+    Status.OK.value,
+    Status.TOO_MANY_RESULTS.value,
+})

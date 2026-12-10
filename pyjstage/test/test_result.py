@@ -26,6 +26,11 @@ class TestResult(TestCase):
         self.assertEqual(ret.start_index, 1)
         self.assertEqual(ret.items_per_page, 3)
         self.assertEqual(len(ret.entries), 3)
+        # Co-authors arrive as separate <name> siblings inside one language block.
+        first_authors = ret.entries[0].author
+        self.assertEqual(first_authors['en'], ['Satoshi Kato', 'Kenji Takaesu'])
+        self.assertEqual(first_authors['ja'], ['加藤 敏', '高江洲 健次'])
+        self.assertEqual(ret.entries[1].author['en'], ['Kenji Hashimoto'])
 
     def test_parse_list(self):
         with open(os.path.join(RESOURCES_DIR, 'list.xml'), 'r') as f:

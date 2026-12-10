@@ -29,13 +29,14 @@ def main():
         for i, entry in enumerate(result.entries, 1):
             print(f"--- 文献 {i} ---")
             print(f"标题: {entry.title}")
-            # author 是字典 {语言: 作者名},取日语版本
+            # author 是 {语言: [作者名]} 字典,优先取日语版本
             if entry.author:
-                ja_authors = entry.author.get('ja', '')
+                ja_authors = entry.author.get('ja', [])
                 if ja_authors:
-                    print(f"作者: {ja_authors}")
+                    print(f"作者: {', '.join(ja_authors)}")
                 else:
-                    print(f"作者: {entry.author.get('en', '无')}")
+                    en_authors = ', '.join(entry.author.get('en', []))
+                    print(f"作者: {en_authors or '无'}")
             else:
                 print("作者: 无")
             print(f"期刊: {entry.material_title.get('ja', entry.material_title.get('en', '无')) if entry.material_title else '无'}")

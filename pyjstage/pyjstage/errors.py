@@ -1,20 +1,10 @@
 class JstageError(Exception):
-    """Abstract class for errors caused by J-STAGE API"""
-    pass
-
-
-class JstageWarning(Warning):
-    """Abstract class for warnings caused by J-STAGE API"""
+    """Base class for errors caused by the J-STAGE API."""
     pass
 
 
 class NoResultsError(JstageError):
     """ERR_001"""
-    pass
-
-
-class TooManyResultsError(JstageWarning):
-    """WARN_001"""
     pass
 
 
@@ -75,4 +65,14 @@ class ListUnspecifiedError(JstageError):
 
 class SearchUnsortableError(JstageError):
     """ERR_014"""
+    pass
+
+
+class UnknownStatusError(JstageError):
+    """Status code absent from the J-STAGE API specification."""
+    pass
+
+
+class UnknownServiceCodeError(JstageError):
+    """Service code other than LIST (2) or SEARCH (3)."""
     pass

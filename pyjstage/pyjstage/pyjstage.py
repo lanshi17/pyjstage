@@ -1,7 +1,7 @@
 from .result import Result
 from .parser import Parser
-from .service import Service
 from .order import ListOrder, SearchOrder
+from .query import ListQuery, SearchQuery
 from urllib.parse import quote
 from typing import List, Union
 import requests
@@ -12,17 +12,28 @@ class Pyjstage:
 
     Attributes:
         domain: J-STAGE API domain
+        timeout: per-request timeout in seconds
         parser: Parser object
     """
-    def __init__(self, domain: str = 'http://api.jstage.jst.go.jp/searchapi/do?'):
+    def __init__(
+        self,
+        domain: str = 'http://api.jstage.jst.go.jp/searchapi/do?',
+        timeout: float = 30.0,
+    ):
         """Initialize Pyjstage class
 
         Args:
             domain: (Optional) J-STAGE API domain
+            timeout: (Optional) per-request timeout in seconds
         """
         self.domain: str = domain
+        self.timeout: float = timeout
         self.parser: Parser = Parser()
 
+    # clean-code exception: rule 3 (4-arg ceiling) — the kwargs mirror the
+    # J-STAGE REST query parameters and stay for 0.1.x source compatibility.
+    # The typed path is list_with(ListQuery) / search_with(SearchQuery).
+    # Revisit at 1.0: turn these shims into deprecated aliases or remove them.
     def list(
             self,
             pubyearfrom: int = None,
@@ -48,19 +59,22 @@ class Pyjstage:
         Returns:
             ListResult object which contains meta data and contents
         Raises:
-            JstageError: Error caused by J-STAGE API
-            JstageWarning: Warning caused by J-STAGE API
+            JstageError: error returned by the J-STAGE API
+            requests.RequestException: transport or HTTP status failure
         """
-        url = self.build_query(
-            service=Service.LIST.value,
+        query = ListQuery(
             pubyearfrom=pubyearfrom,
             pubyearto=pubyearto,
             material=material,
             issn=issn,
             cdjournal=cdjournal,
-            volorder=volorder.value if volorder else None)
-        response = requests.get(url)
-        return self.parser.parse(response.text.encode('utf-8'))
+            volorder=volorder,
+        )
+        return self.list_with(query)
+
+    def list_with(self, query: ListQuery) -> Result:
+        """Access LIST API with a typed ListQuery."""
+        return self._request(query.to_kwargs())
 
     def search(
             self,
@@ -107,10 +121,10 @@ class Pyjstage:
         Returns:
             SearchResult object which contains meta data and contents
         Raises:
-            xxxError: xxx
+            JstageError: error returned by the J-STAGE API
+            requests.RequestException: transport or HTTP status failure
         """
-        url = self.build_query(
-            service=Service.SEARCH.value,
+        query = SearchQuery(
             pubyearfrom=pubyearfrom,
             pubyearto=pubyearto,
             material=material,
@@ -122,15 +136,23 @@ class Pyjstage:
             text=text,
             issn=issn,
             cdjournal=cdjournal,
-            sortfig=sortfig.value if sortfig else None,
+            sortfig=sortfig,
             vol=vol,
             no=no,
             start=start,
-            count=count
+            count=count,
         )
-        response = requests.get(url)
-        result = self.parser.parse(response.text.encode('utf-8'))
-        return result
+        return self.search_with(query)
+
+    def search_with(self, query: SearchQuery) -> Result:
+        """Access SEARCH API with a typed SearchQuery."""
+        return self._request(query.to_kwargs())
+
+    def _request(self, query_args: dict) -> Result:
+        url = self.build_query(**query_args)
+        response = requests.get(url, timeout=self.timeout)
+        response.raise_for_status()
+        return self.parser.parse(response.text.encode('utf-8'))
 
     def build_query(self, **kwargs):
         """Build url with queries
@@ -140,12 +162,16 @@ class Pyjstage:
         Returns:
             URL-string which can access J-STAGE API
         """
-        return self.domain + '&'.join(
-            [
-                f'{quote(k, encoding="utf8")}={quote(str(v) if type(v) is not list else " ".join(v), encoding="utf8")}'
-                for k, v in kwargs.items() if v is not None
-            ]
-        )
+        pairs = [
+            f'{quote(k, encoding="utf8")}={quote(self._encode_value(v), encoding="utf8")}'
+            for k, v in kwargs.items() if v is not None
+        ]
+        return self.domain + '&'.join(pairs)
+
+    @staticmethod
+    def _encode_value(raw_value) -> str:
+        return ' '.join(raw_value) if isinstance(raw_value, list) else str(raw_value)
+
 
 if __name__ == '__main__':
     pj = Pyjstage()

@@ -63,9 +63,9 @@ def main():
             print(f"--- 文献 {i} ---")
             print(f"标题: {entry.title}")
             if entry.author:
-                ja_authors = entry.author.get('ja', '')
+                ja_authors = entry.author.get('ja', [])
                 if ja_authors:
-                    print(f"作者: {ja_authors}")
+                    print(f"作者: {', '.join(ja_authors)}")
             print(f"期刊: {entry.material_title.get('ja', entry.material_title.get('en', '无')) if entry.material_title else '无'}")
             print(f"年份: {entry.pubyear}")
             print(f"DOI: {entry.doi if entry.doi else '无'}")

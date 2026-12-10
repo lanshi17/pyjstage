@@ -4,6 +4,13 @@ from datetime import datetime
 from .entry import ListEntry, SearchEntry
 from lxml import etree
 
+_NAMESPACE_RE = re.compile(r'\{.+\}')
+
+
+def _localname(tag: str) -> str:
+    return _NAMESPACE_RE.sub('', tag)
+
+
 def _safe_text(el, default=''):
     """Extract text from an element, handling None and empty tags."""
     if el is None:
@@ -23,19 +30,19 @@ def _safe_int(el, default=0):
         return default
 
 
-def _lang_dict(parent, xmlns):
-    """Build {lang: text} dict from child elements, handling empty tags."""
+def _lang_dict(parent) -> Dict[str, str]:
+    """Build {local tag name: text} dict from child elements, handling empty tags."""
     if parent is None:
         return {}
-    regex = re.compile(r'{.+\}')
     return {
-        regex.sub('', t.tag): _safe_text(t)
-        for t in parent
+        _localname(child.tag): _safe_text(child)
+        for child in parent
     }
 
 
 class Result:
     """Base class for Result
+
     Attributes:
         encoding: Document encoding, it may always be utf-8.
         xml_version: XML version.
@@ -58,7 +65,7 @@ class Result:
         self.xml_version: Optional[str] = None
         self.xmlns: Dict[str, str] = {}
         self.xml_lang: Optional[str] = None
-        self.status: str = Optional[None]
+        self.status: Optional[str] = None
         self.message: Optional[str] = None
         self.title: Optional[str] = None
         self.link: Optional[str] = None
@@ -69,160 +76,90 @@ class Result:
         self.start_index: Optional[int] = None
         self.items_per_page: Optional[int] = None
         self.entries: List[etree] = []
-        self.entries_temp: List[etree] = []
 
-    def _finish_setup(self):
-        """remove unused temporary attribute"""
-        del self.entries_temp
+    def _copy_metadata(self, source: 'Result') -> None:
+        self.encoding = source.encoding
+        self.xml_version = source.xml_version
+        self.xmlns = source.xmlns
+        self.xml_lang = source.xml_lang
+        self.status = source.status
+        self.message = source.message
+        self.title = source.title
+        self.link = source.link
+        self.id = source.id
+        self.servicecd = source.servicecd
+        self.updated = source.updated
+        self.total_results = source.total_results
+        self.start_index = source.start_index
+        self.items_per_page = source.items_per_page
+
+    def _fill_common_fields(self, entry, element) -> None:
+        entry.issn = _safe_text(element.find('./prism:issn', self.xmlns))
+        entry.eissn = _safe_text(element.find('./prism:eIssn', self.xmlns))
+        entry.cdjournal = _safe_text(element.find('./cdjournal', self.xmlns))
+        entry.material_title = _lang_dict(element.find('./material_title', self.xmlns))
+        entry.volume = _safe_int(element.find('./prism:volume', self.xmlns))
+        entry.number = _safe_int(element.find('./prism:number', self.xmlns))
+        entry.systemcode = _safe_int(element.find('./systemcode', self.xmlns))
+        entry.systemname = _safe_text(element.find('./systemname', self.xmlns))
+        entry.title = _safe_text(element.find('./title', self.xmlns))
+        link_el = element.find('./link', self.xmlns)
+        entry.link = link_el.attrib.get('href', '').replace('\n', '').strip() if link_el is not None else ''
+        entry.id = _safe_text(element.find('./id', self.xmlns))
+        updated_text = _safe_text(element.find('./updated', self.xmlns))
+        entry.updated = datetime.fromisoformat(updated_text) if updated_text else None
 
     def __str__(self):
         return str(self.__dict__.items())
 
 
 class SearchResult(Result):
-    """Search Result Class
+    """Result of the SEARCH service; entries are SearchEntry objects."""
 
-    Attributes:
-        encoding: Document encoding, it may always be utf-8.
-        xml_version: XML version.
-        xmlns: What namespaces does this document refer.
-        xml_lang: What language is this document written in.
-        status: Status code.
-        message: Status message.
-        title: returned title
-        link: returned link
-        id: document id, it is always same as link value.
-        servicecd: API service code, 2 is list and 3 is search.
-        updated: When was this document updated.
-        total_results: How many results did API return.
-        start_index: What index do results starts.
-        items_per_page: How many items does a page contain.
-        entries: Entries API returned.
-    """
     def __init__(self, result: Result):
-        """Initialize SearchResult class
-
-        Args:
-            result: Result object
-        """
         super().__init__()
-        self.encoding = result.encoding
-        self.xml_version = result.xml_version
-        self.xmlns = result.xmlns
-        self.xml_lang = result.xml_lang
-        self.status = result.status
-        self.message = result.message
-        self.title = result.title
-        self.link = result.link
-        self.id = result.id
-        self.servicecd = result.servicecd
-        self.updated = result.updated
-        self.total_results = result.total_results
-        self.start_index = result.start_index
-        self.items_per_page = result.items_per_page
-        self.entries_temp = result.entries
-        self.entries = []
+        self._copy_metadata(result)
+        self.entries = [self._build_entry(element) for element in result.entries]
 
-        for e in self.entries_temp:
-            ent = SearchEntry()
-            ent.article_title = _lang_dict(e.find('./article_title', self.xmlns), self.xmlns)
-            ent.article_link = _lang_dict(e.find('./article_link', self.xmlns), self.xmlns)
-            author_el = e.find('./author', self.xmlns)
-            if author_el is not None:
-                ent.author = {}
-                regex = re.compile(r'{.+\}')
-                for t in author_el:
-                    children = list(t)
-                    ent.author[regex.sub('', t.tag)] = _safe_text(children[0]) if children else ''
-            else:
-                ent.author = {}
-            ent.cdjournal = _safe_text(e.find('./cdjournal', self.xmlns))
-            ent.material_title = _lang_dict(e.find('./material_title', self.xmlns), self.xmlns)
-            ent.issn = _safe_text(e.find('./prism:issn', self.xmlns))
-            ent.eissn = _safe_text(e.find('./prism:eIssn', self.xmlns))
-            ent.volume = _safe_int(e.find('./prism:volume', self.xmlns))
-            ent.number = _safe_int(e.find('./prism:number', self.xmlns))
-            ent.starting_page = _safe_text(e.find('./prism:startingPage', self.xmlns))
-            ent.ending_page = _safe_text(e.find('./prism:endingPage', self.xmlns))
-            ent.pubyear = _safe_text(e.find('./pubyear', self.xmlns))
-            ent.doi = _safe_text(e.find('./prism:doi', self.xmlns))
-            ent.systemcode = _safe_int(e.find('./systemcode', self.xmlns))
-            ent.systemname = _safe_text(e.find('./systemname', self.xmlns))
-            ent.title = _safe_text(e.find('./title', self.xmlns))
-            link_el = e.find('./link', self.xmlns)
-            ent.link = (link_el.attrib.get('href', '').replace('\n', '').strip()) if link_el is not None else ''
-            ent.id = _safe_text(e.find('./id', self.xmlns))
-            updated_text = _safe_text(e.find('./updated', self.xmlns))
-            ent.updated = datetime.fromisoformat(updated_text) if updated_text else None
-            self.entries.append(ent)
-        self._finish_setup()
+    def _build_entry(self, element) -> SearchEntry:
+        entry = SearchEntry()
+        entry.article_title = _lang_dict(element.find('./article_title', self.xmlns))
+        entry.article_link = _lang_dict(element.find('./article_link', self.xmlns))
+        entry.author = self._extract_authors(element.find('./author', self.xmlns))
+        self._fill_common_fields(entry, element)
+        entry.starting_page = _safe_text(element.find('./prism:startingPage', self.xmlns))
+        entry.ending_page = _safe_text(element.find('./prism:endingPage', self.xmlns))
+        entry.pubyear = _safe_text(element.find('./pubyear', self.xmlns))
+        entry.doi = _safe_text(element.find('./prism:doi', self.xmlns))
+        return entry
+
+    @staticmethod
+    def _extract_authors(author_element) -> Dict[str, List[str]]:
+        # One language block carries one <name> per author; the API manual's
+        # own example shows multiple names, so keep all of them.
+        if author_element is None:
+            return {}
+        return {
+            _localname(lang_block.tag): [_safe_text(name_el) for name_el in lang_block]
+            for lang_block in author_element
+        }
 
 
 class ListResult(Result):
-    """List Result Class
+    """Result of the LIST service; entries are ListEntry objects."""
 
-    Attributes:
-        encoding: Document encoding, it may always be utf-8.
-        xml_version: XML version.
-        xmlns: What namespaces does this document refer.
-        xml_lang: What language is this document written in.
-        status: Status code.
-        message: Status message.
-        title: returned title
-        link: returned link
-        id: document id, it is always same as link value.
-        servicecd: API service code, 2 is list and 3 is search.
-        updated: When was this document updated.
-        total_results: How many results did API return.
-        start_index: What index do results starts.
-        items_per_page: How many items does a page contain.
-        entries: Entries API returned.
-    """
-    def __init__(self, result: Result = None):
-        """Initialize ListResult class
-
-        Args:
-            result: Result object
-        """
+    def __init__(self, result: Result):
         super().__init__()
-        self.encoding = result.encoding
-        self.xml_version = result.xml_version
-        self.xmlns = result.xmlns
-        self.xml_lang = result.xml_lang
-        self.status = result.status
-        self.message = result.message
-        self.title = result.title
-        self.link = result.link
-        self.id = result.id
-        self.servicecd = result.servicecd
-        self.updated = result.updated
-        self.total_results = result.total_results
-        self.start_index = result.start_index
-        self.items_per_page = result.items_per_page
-        self.entries_temp = result.entries
-        self.entries = []
+        self._copy_metadata(result)
+        self.entries = [self._build_entry(element) for element in result.entries]
 
-        for e in self.entries_temp:
-            ent = ListEntry()
-            ent.vols_title = _lang_dict(e.find('./vols_title', self.xmlns), self.xmlns)
-            ent.vols_link = _lang_dict(e.find('./vols_link', self.xmlns), self.xmlns)
-            ent.issn = _safe_text(e.find('./prism:issn', self.xmlns))
-            ent.eissn = _safe_text(e.find('./prism:eIssn', self.xmlns))
-            ent.publisher_name = _lang_dict(e.find('./publisher/name', self.xmlns), self.xmlns)
-            ent.publisher_url = _lang_dict(e.find('./publisher/url', self.xmlns), self.xmlns)
-            ent.cdjournal = _safe_text(e.find('./cdjournal', self.xmlns))
-            ent.material_title = _lang_dict(e.find('./material_title', self.xmlns), self.xmlns)
-            ent.volume = _safe_int(e.find('./prism:volume', self.xmlns))
-            ent.number = _safe_int(e.find('./prism:number', self.xmlns))
-            ent.starting_page = _safe_int(e.find('./prism:startingPage', self.xmlns))
-            ent.pubyear = _safe_text(e.find('./pubyear', self.xmlns))
-            ent.systemcode = _safe_int(e.find('./systemcode', self.xmlns))
-            ent.systemname = _safe_text(e.find('./systemname', self.xmlns))
-            ent.title = _safe_text(e.find('./title', self.xmlns))
-            link_el = e.find('./link', self.xmlns)
-            ent.link = (link_el.attrib.get('href', '').replace('\n', '').strip()) if link_el is not None else ''
-            ent.id = _safe_text(e.find('./id', self.xmlns))
-            updated_text = _safe_text(e.find('./updated', self.xmlns))
-            ent.updated = datetime.fromisoformat(updated_text) if updated_text else None
-            self.entries.append(ent)
-        self._finish_setup()
+    def _build_entry(self, element) -> ListEntry:
+        entry = ListEntry()
+        entry.vols_title = _lang_dict(element.find('./vols_title', self.xmlns))
+        entry.vols_link = _lang_dict(element.find('./vols_link', self.xmlns))
+        self._fill_common_fields(entry, element)
+        entry.publisher_name = _lang_dict(element.find('./publisher/name', self.xmlns))
+        entry.publisher_url = _lang_dict(element.find('./publisher/url', self.xmlns))
+        entry.starting_page = _safe_int(element.find('./prism:startingPage', self.xmlns))
+        entry.pubyear = _safe_text(element.find('./pubyear', self.xmlns))
+        return entry
