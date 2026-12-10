@@ -131,3 +131,12 @@ class TestStatus(TestCase):
             self.assertTrue(True)
         except errors.JstageError:
             self.assertTrue(False)
+
+    def test_unknown_status_raises_domain_error(self):
+        try:
+            Status.divide('ERR_999', 'undocumented')
+            self.assertTrue(False)
+        except errors.UnknownStatusError as exc:
+            self.assertEqual(str(exc), 'undocumented')
+        except errors.JstageError:
+            self.assertTrue(False)

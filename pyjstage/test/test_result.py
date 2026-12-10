@@ -2,6 +2,7 @@ import os
 from pyjstage.parser import Parser
 from pyjstage.service import Service
 from pyjstage.status import Status
+from pyjstage.errors import UnknownServiceCodeError
 from unittest import TestCase
 
 
@@ -43,3 +44,19 @@ class TestResult(TestCase):
         self.assertEqual(ret.start_index, 1)
         self.assertEqual(ret.items_per_page, 1)
         self.assertEqual(len(ret.entries), 1)
+
+    def test_unknown_service_code_raises_domain_error(self):
+        xml_text = b'''<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xml:lang="ja">
+  <result><status>0</status><message/></result>
+  <title>x</title><link href="h"/><id>i</id>
+  <updated>2020-01-01T00:00+09:00</updated>
+  <servicecd>9</servicecd>
+  <opensearch:totalResults>0</opensearch:totalResults>
+  <opensearch:startIndex>1</opensearch:startIndex>
+  <opensearch:itemsPerPage>0</opensearch:itemsPerPage>
+</feed>'''
+        with self.assertRaises(UnknownServiceCodeError) as context:
+            self.parser.parse(xml_text)
+        self.assertIn('9', str(context.exception))

@@ -125,6 +125,25 @@ class TestPyjstage(TestCase):
             '&cdjournal=cdjournal&sortfig=sortfig&vol=vol&no=no&start=start&count=count'
         )
 
+    def test_build_query_encodes_list_as_space_joined(self):
+        query = self.pyjstage.build_query(
+            service=Service.SEARCH.value,
+            text=['統合失調症', '精神分裂病'],
+        )
+        self.assertEqual(
+            query,
+            'http://api.jstage.jst.go.jp/searchapi/do?service=3'
+            '&text=%E7%B5%B1%E5%90%88%E5%A4%B1%E8%AA%BF%E7%97%87'
+            '%20%E7%B2%BE%E7%A5%9E%E5%88%86%E8%A3%82%E7%97%85'
+        )
+
+    def test_build_query_drops_none_values(self):
+        query = self.pyjstage.build_query(service=Service.LIST.value, issn=None, count=5)
+        self.assertEqual(
+            query,
+            'http://api.jstage.jst.go.jp/searchapi/do?service=2&count=5'
+        )
+
     @skipUnless(RUN_LIVE_API, 'set JSTAGE_LIVE=1 to run live J-STAGE API checks')
     def test_live_list_and_search(self):
         list_ret = self.pyjstage.list(issn='2186-6619')
